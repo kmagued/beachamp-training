@@ -15,6 +15,7 @@ import { CoachDrawer } from "./_components/coach-drawer";
 import { ExportPayDrawer } from "./_components/export-pay-drawer";
 import { PendingInvites } from "./_components/pending-invites";
 import { AddCoachDrawer } from "./_components/add-coach-drawer";
+import { coachIsActive } from "@/lib/coaches/status";
 
 export default function AdminCoachesPage() {
   return (
@@ -56,7 +57,7 @@ function AdminCoachesContent() {
     // Single nested-select query — coaches with their group assignments
     const { data } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, email, phone, area, is_active, created_at, role, coach_groups!coach_groups_coach_id_fkey(is_active, groups(name))")
+      .select("id, first_name, last_name, email, phone, area, is_active, is_coach_active, created_at, role, coach_groups!coach_groups_coach_id_fkey(is_active, groups(name))")
       .eq("is_coach", true)
       .order("created_at", { ascending: false });
 
@@ -75,10 +76,12 @@ function AdminCoachesContent() {
           phone: c.phone,
           area: c.area,
           is_active: c.is_active,
+          is_coach_active: c.is_coach_active,
           created_at: c.created_at,
           group_count: group_names.length,
           group_names,
           is_player: c.role === "player",
+          role: c.role,
         };
       }) as CoachRow[]);
     }
@@ -116,7 +119,7 @@ function AdminCoachesContent() {
       }
       if (statusFilter) {
         const selected = statusFilter.split(",").map((s) => s.toLowerCase());
-        const status = c.is_active ? "active" : "inactive";
+        const status = coachIsActive(c) ? "active" : "inactive";
         if (!selected.includes(status)) return false;
       }
       return true;

@@ -78,6 +78,7 @@ export default async function AdminPrivateSessionsPage() {
       .select("id, first_name, last_name")
       .eq("is_coach", true)
       .eq("is_active", true)
+      .eq("is_coach_active", true)
       .order("first_name"),
   ]);
 

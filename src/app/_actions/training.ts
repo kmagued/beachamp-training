@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { closedMonthScoreBlock } from "@/lib/king-of-court/lock";
 import { isFutureCairoDate } from "@/lib/utils/cairo-time";
 import { accountOf, coachOrAdmin } from "@/lib/auth/portals";
+import { coachStatusUpdate } from "@/lib/coaches/status";
 import { canEditGroupSchedule, sessionCoachId, type ScheduleEditor } from "@/lib/scheduling/edit-access";
 import { isChargedOnSession } from "@/lib/private-sessions/payment";
 
@@ -878,10 +879,13 @@ export async function updateCoach(coachId: string, formData: FormData) {
   const email = (formData.get("email") as string)?.trim() || null;
   const phone = (formData.get("phone") as string)?.trim() || null;
   const area = (formData.get("area") as string)?.trim() || null;
-  const isActive = formData.get("is_active") !== "false";
+  const isActive = formData.get("is_coach_active") !== "false";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const admin = createAdminClient() as any;
+
+  const { data: target } = await admin.from("profiles").select("role").eq("id", coachId).single();
+  if (!target) return { error: "Coach not found" };
 
   // Coaches are real login accounts — keep the auth login email in step with the
   // displayed email so editing it here doesn't desync the credential.
@@ -893,11 +897,16 @@ export async function updateCoach(coachId: string, formData: FormData) {
     }
   }
 
-  // For a player who coaches, is_active is their player account's status: it's managed
-  // from Players, never from here
-  const { data: target } = await admin.from("profiles").select("role").eq("id", coachId).single();
-  const update: Record<string, unknown> = { first_name: firstName, last_name: lastName, email, phone, area };
-  if (target?.role !== "player") update.is_active = isActive;
+  // Active/Inactive here is the coach switch. A player or admin who coaches keeps their
+  // account status, which is managed from Players or Users, never from here.
+  const update: Record<string, unknown> = {
+    first_name: firstName,
+    last_name: lastName,
+    email,
+    phone,
+    area,
+    ...coachStatusUpdate(target.role, isActive),
+  };
 
   const { error } = await admin
     .from("profiles")
@@ -910,6 +919,8 @@ export async function updateCoach(coachId: string, formData: FormData) {
   revalidatePath("/admin/coaches");
   revalidatePath(`/admin/coaches/${coachId}`);
   revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/private-sessions");
+  revalidatePath("/player/private-sessions/request");
   return { success: true };
 }
 
@@ -994,7 +1005,7 @@ export async function assignPlayerAsCoach(playerId: string): Promise<{ error: st
 
   const { error } = await admin
     .from("profiles")
-    .update({ is_coach: true, updated_at: new Date().toISOString() })
+    .update({ is_coach: true, is_coach_active: true, updated_at: new Date().toISOString() })
     .eq("id", playerId);
   if (error) return { error: error.message };
 

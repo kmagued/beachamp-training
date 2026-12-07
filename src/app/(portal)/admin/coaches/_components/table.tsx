@@ -5,6 +5,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, EllipsisVertical } from "lucide-react"
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format-date";
 import { buildWhatsAppUrl } from "@/lib/whatsapp/url";
+import { coachIsActive } from "@/lib/coaches/status";
 import type { CoachRow, SortField, SortDir } from "./types";
 
 interface CoachesTableProps {
@@ -214,8 +215,8 @@ export function CoachesTableView(props: CoachesTableProps) {
                     </td>
                     <td className={cn(tdBase, "sticky right-0 z-10 border-l border-l-slate-100 transition-colors group-hover:bg-primary-50", rowBg)}>
                       <div className="flex items-center gap-3 justify-between">
-                        <Badge variant={coach.is_active ? "success" : "neutral"}>
-                          {coach.is_active ? "Active" : "Inactive"}
+                        <Badge variant={coachIsActive(coach) ? "success" : "neutral"}>
+                          {coachIsActive(coach) ? "Active" : "Inactive"}
                         </Badge>
                         <ContactMenu phone={coach.phone} email={coach.email} />
                       </div>
@@ -266,8 +267,8 @@ export function CoachesTableView(props: CoachesTableProps) {
                   <p className="text-xs text-slate-400">{coach.email || "No email"}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={coach.is_active ? "success" : "neutral"}>
-                    {coach.is_active ? "Active" : "Inactive"}
+                  <Badge variant={coachIsActive(coach) ? "success" : "neutral"}>
+                    {coachIsActive(coach) ? "Active" : "Inactive"}
                   </Badge>
                   <ContactMenu phone={coach.phone} email={coach.email} />
                 </div>
