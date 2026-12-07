@@ -57,7 +57,8 @@ export async function updateUserIsCoach(userId: string, isCoach: boolean) {
 
   const { error } = await supabase
     .from("profiles")
-    .update({ is_coach: isCoach, updated_at: new Date().toISOString() })
+    // Made a coach (again), they start active
+    .update({ is_coach: isCoach, ...(isCoach && { is_coach_active: true }), updated_at: new Date().toISOString() })
     .eq("id", userId);
 
   if (error) return { error: error.message };

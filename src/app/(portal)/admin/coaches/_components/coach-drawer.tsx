@@ -8,6 +8,7 @@ import { X, Mail, Phone, MapPin, Calendar, Users, Pencil, ExternalLink, Loader2,
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format-date";
 import { buildWhatsAppUrl } from "@/lib/whatsapp/url";
+import { coachIsActive } from "@/lib/coaches/status";
 import { updateCoach, deleteCoach, removeCoachAccess } from "@/app/_actions/training";
 import type { CoachRow } from "./types";
 
@@ -129,8 +130,8 @@ function DrawerContent({ coach, onClose, onDataChange }: { coach: CoachRow; onCl
               {coach.first_name} {coach.last_name}
             </p>
             <div className="mt-1 flex items-center gap-1.5">
-              <Badge variant={coach.is_active ? "success" : "neutral"}>
-                {coach.is_active ? "Active" : "Inactive"}
+              <Badge variant={coachIsActive(coach) ? "success" : "neutral"}>
+                {coachIsActive(coach) ? "Active" : "Inactive"}
               </Badge>
               {coach.is_player && <Badge variant="neutral">Player</Badge>}
             </div>
@@ -316,7 +317,9 @@ function EditView({ coach, onBack, onClose, onSuccess }: { coach: CoachRow; onBa
   const [email, setEmail] = useState(coach.email || "");
   const [phone, setPhone] = useState(coach.phone || "");
   const [area, setArea] = useState(coach.area || "");
-  const [isActive, setIsActive] = useState(coach.is_active);
+  // A coach-only account's switch also covers its account; anyone else's is the coach switch alone
+  const coachOnly = coach.role === "coach";
+  const [isActive, setIsActive] = useState(coachOnly ? coachIsActive(coach) : coach.is_coach_active);
 
   function handleSubmit() {
     setError("");
@@ -330,7 +333,7 @@ function EditView({ coach, onBack, onClose, onSuccess }: { coach: CoachRow; onBa
     formData.set("email", email);
     formData.set("phone", phone);
     formData.set("area", area);
-    formData.set("is_active", String(isActive));
+    formData.set("is_coach_active", String(isActive));
 
     startTransition(async () => {
       const res = await updateCoach(coach.id, formData);
@@ -378,16 +381,18 @@ function EditView({ coach, onBack, onClose, onSuccess }: { coach: CoachRow; onBa
           <Label>Area</Label>
           <Input value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Maadi, New Cairo" />
         </div>
-        {/* A player who coaches: Active/Inactive is their player account's status, set from Players */}
-        {!coach.is_player && (
-          <div>
-            <Label>Status</Label>
-            <Select value={isActive ? "true" : "false"} onChange={(e) => setIsActive(e.target.value === "true")}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </Select>
-          </div>
-        )}
+        <div>
+          <Label>Coach Status</Label>
+          <Select value={isActive ? "true" : "false"} onChange={(e) => setIsActive(e.target.value === "true")}>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </Select>
+          <p className="mt-1.5 text-xs text-slate-400">
+            {!coachOnly && !coach.is_active
+              ? `Their account is inactive, so they aren't offered for private sessions until it's reactivated from ${coach.is_player ? "Players" : "Users"}.`
+              : "Inactive coaches aren't offered for private sessions."}
+          </p>
+        </div>
         {error && <div className="px-4 py-3 bg-red-50 rounded-lg text-sm text-red-600">{error}</div>}
       </div>
 

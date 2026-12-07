@@ -46,6 +46,7 @@ export interface Database {
           occupation: string | null;
           is_active: boolean;
           is_coach: boolean;
+          is_coach_active: boolean;
           is_player: boolean;
           profile_completed: boolean;
           created_at: string;
@@ -75,6 +76,7 @@ export interface Database {
           occupation?: string | null;
           is_active?: boolean;
           is_coach?: boolean;
+          is_coach_active?: boolean;
           is_player?: boolean;
           profile_completed?: boolean;
           created_at?: string;
@@ -104,6 +106,7 @@ export interface Database {
           occupation?: string | null;
           is_active?: boolean;
           is_coach?: boolean;
+          is_coach_active?: boolean;
           is_player?: boolean;
           profile_completed?: boolean;
           created_at?: string;

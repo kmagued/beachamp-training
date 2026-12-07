@@ -6,6 +6,7 @@ import { getLevelLabel } from "@/lib/config/branding";
 import { ArrowLeft, Mail, Phone, MapPin, Calendar, Users, Clock, CalendarDays } from "lucide-react";
 import { formatDate } from "@/lib/utils/format-date";
 import { buildWhatsAppUrl } from "@/lib/whatsapp/url";
+import { coachIsActive } from "@/lib/coaches/status";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_ORDER = [6, 0, 1, 2, 3, 4, 5]; // Saturday-first (Egypt locale)
@@ -35,7 +36,7 @@ export default async function CoachDetailPage({ params }: { params: Promise<{ id
   const [{ data: profile }, { data: groupRows }, { data: sessionRows }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, first_name, last_name, email, phone, area, is_active, created_at, role")
+      .select("id, first_name, last_name, email, phone, area, is_active, is_coach_active, created_at, role")
       .eq("id", id)
       .eq("is_coach", true)
       .single(),
@@ -56,7 +57,7 @@ export default async function CoachDetailPage({ params }: { params: Promise<{ id
 
   const coach = profile as {
     id: string; first_name: string; last_name: string; email: string | null;
-    phone: string | null; area: string | null; is_active: boolean; created_at: string; role: string;
+    phone: string | null; area: string | null; is_active: boolean; is_coach_active: boolean; created_at: string; role: string;
   };
   const groups = ((groupRows || []) as { groups: { id: string; name: string; level: string } | null }[])
     .map((r) => r.groups)
@@ -87,8 +88,8 @@ export default async function CoachDetailPage({ params }: { params: Promise<{ id
               {coach.first_name} {coach.last_name}
             </h1>
             <div className="flex items-center gap-2 mt-1">
-              <Badge variant={coach.is_active ? "success" : "neutral"}>
-                {coach.is_active ? "Active" : "Inactive"}
+              <Badge variant={coachIsActive(coach) ? "success" : "neutral"}>
+                {coachIsActive(coach) ? "Active" : "Inactive"}
               </Badge>
               {coach.role === "player" && <Badge variant="neutral">Player</Badge>}
               <span className="text-xs text-slate-400 inline-flex items-center gap-1">

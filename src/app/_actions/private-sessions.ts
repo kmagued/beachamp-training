@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { accountOf, isPlayer } from "@/lib/auth/portals";
+import { coachIsActive } from "@/lib/coaches/status";
 import { revalidatePath } from "next/cache";
 import { createNotification, notifyAdmins } from "@/lib/notifications/send";
 import { isCoachBlocked } from "@/lib/scheduling/coach-availability";
@@ -247,7 +248,8 @@ async function resolveBusyIntervals(
     .from("profiles")
     .select("id")
     .eq("is_coach", true)
-    .eq("is_active", true);
+    .eq("is_active", true)
+    .eq("is_coach_active", true);
   const coachIds = (activeCoaches || []).map((c: { id: string }) => c.id as string);
 
   if (coachId) {
@@ -295,6 +297,17 @@ export async function createPrivateSessionRequest(data: {
   }
   if (data.coach_id && data.coach_id === user.id) {
     return { error: "You can't book a private session with yourself." };
+  }
+  // The form only offers active coaches; refuse a stale or hand-made pick
+  if (data.coach_id) {
+    const { data: coach } = await admin
+      .from("profiles")
+      .select("is_coach, is_active, is_coach_active")
+      .eq("id", data.coach_id)
+      .maybeSingle();
+    if (!coach?.is_coach || !coachIsActive(coach)) {
+      return { error: "That coach isn't taking private sessions. Please choose another coach." };
+    }
   }
 
   // Defense in depth: never trust the client's slot pick. Re-check the full
